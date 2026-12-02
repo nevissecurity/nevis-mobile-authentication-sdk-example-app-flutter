@@ -1,0 +1,55 @@
+name: Cleanup Environments
+
+on:
+  schedule:
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Only list the environments that would be deleted'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup-environments:
+    name: Cleanup Environments
+    runs-on: ubuntu-latest
+    steps:
+      # Jobs run in an environment named after their branch, GitHub creates it automatically.
+      # Delete the ones whose branch no longer exists, unless they hold variables, secrets or protection rules
+      # or are managed by GitHub (copilot, github-pages).
+      - name: Delete Unused Environments
+        env:
+          GH_TOKEN: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          branches="$(printf 'copilot\ngithub-pages\n'; gh api --paginate "repos/$GITHUB_REPOSITORY/branches" --jq '.[].name')"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/environments" \
+            --jq '.environments[] | [.name, (.name | @uri)] | @tsv' |
+          while IFS=$'\t' read -r name encoded; do
+            # Environment names are case-insensitive, so are the comparisons.
+            if grep -qixF -- "$name" <<< "$branches"; then
+              continue
+            fi
+            variables="$(gh api "repos/$GITHUB_REPOSITORY/environments/$encoded/variables" --jq '.total_count')"
+            secrets="$(gh api "repos/$GITHUB_REPOSITORY/environments/$encoded/secrets" --jq '.total_count')"
+            if [ "$variables" != "0" ] || [ "$secrets" != "0" ]; then
+              echo "Keeping '$name': it has $variables variable(s) and $secrets secret(s)"
+              continue
+            fi
+            protected="$(gh api "repos/$GITHUB_REPOSITORY/environments/$encoded" --jq '(.protection_rules | length) > 0 or .deployment_branch_policy != null')"
+            if [ "$protected" = "true" ]; then
+              echo "Keeping '$name': it has protection rules"
+              continue
+            fi
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Would delete '$name'"
+            else
+              echo "Deleting '$name'"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/environments/$encoded"
+            fi
+          done

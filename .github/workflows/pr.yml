@@ -34,14 +34,17 @@ env:
   TEMP_KEYCHAIN_NAME: ${{ vars.TEMP_KEYCHAIN_NAME }}
 
   BUILD_TYPE: 'SNAPSHOT' # Allowed values: 'SNAPSHOT', 'RELEASE', 'RELEASE_CANDIDATE'
-  FLUTTER_VERSION: 3.44.6
-  JAVA_VERSION: 17
-  RUBY_VERSION: 3.4
-  XCODE_VERSION: 26.2
+  FLUTTER_VERSION: ${{ vars.FLUTTER_VERSION }}
+  JAVA_VERSION: ${{ vars.JAVA_VERSION }}
+  RUBY_VERSION: ${{ vars.RUBY_VERSION }}
+  XCODE_VERSION: ${{ vars.XCODE_VERSION }}
 
 jobs:
   versioning:
     name: Fetch Versions
+    environment:
+      name: ${{ github.base_ref || github.ref_name }}
+      deployment: false
     runs-on: ubuntu-latest
     outputs:
       sdk-version: ${{ steps.get-versions.outputs.sdk-version }}
@@ -55,6 +58,9 @@ jobs:
 
   lint-ruby:
     name: Lint Ruby
+    environment:
+      name: ${{ github.base_ref || github.ref_name }}
+      deployment: false
     runs-on: ubuntu-latest
     needs: [versioning]
     steps:
@@ -72,6 +78,9 @@ jobs:
 
   lint-flutter:
     name: Lint Flutter
+    environment:
+      name: ${{ github.base_ref || github.ref_name }}
+      deployment: false
     runs-on: ubuntu-latest
     needs: [versioning]
     steps:
@@ -91,6 +100,9 @@ jobs:
 
   ios-build:
     name: Building iOS App
+    environment:
+      name: ${{ github.base_ref || github.ref_name }}
+      deployment: false
     runs-on: ${{ github.event.inputs.ios-runner-type || 'self-hosted' }}
     needs: [versioning, lint-flutter, lint-ruby]
     steps:
@@ -116,6 +128,9 @@ jobs:
 
   android-build:
     name: Building Android App
+    environment:
+      name: ${{ github.base_ref || github.ref_name }}
+      deployment: false
     runs-on: ubuntu-latest
     needs: [versioning, lint-flutter, lint-ruby]
     steps:
