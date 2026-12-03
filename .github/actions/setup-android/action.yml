@@ -15,7 +15,6 @@ runs:
       with:
         ruby-version: ${{ env.RUBY_VERSION }}
         bundler-cache: true
-        working-directory: 'android'
 
     - name: Decode Keystore
       if: ${{ env.KEYSTORE_FILE != '' }}

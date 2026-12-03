@@ -39,14 +39,17 @@ env:
   TEMP_KEYCHAIN_NAME: ${{ vars.TEMP_KEYCHAIN_NAME }}
 
   BUILD_TYPE: 'RELEASE' # Allowed values: 'SNAPSHOT', 'RELEASE', 'RELEASE_CANDIDATE'
-  FLUTTER_VERSION: 3.44.6
-  JAVA_VERSION: 17
-  RUBY_VERSION: 3.4
-  XCODE_VERSION: 26.2
+  FLUTTER_VERSION: ${{ vars.FLUTTER_VERSION }}
+  JAVA_VERSION: ${{ vars.JAVA_VERSION }}
+  RUBY_VERSION: ${{ vars.RUBY_VERSION }}
+  XCODE_VERSION: ${{ vars.XCODE_VERSION }}
 
 jobs:
   versioning:
     name: Fetch Versions
+    environment:
+      name: ${{ github.base_ref || github.ref_name }}
+      deployment: false
     runs-on: ubuntu-latest
     outputs:
       sdk-version: ${{ steps.get-versions.outputs.sdk-version }}
@@ -63,6 +66,9 @@ jobs:
   publish-ios:
     name: Publishing iOS App
     needs: [versioning]
+    environment:
+      name: ${{ github.base_ref || github.ref_name }}
+      deployment: false
     runs-on: ${{ github.event.inputs.ios-runner-type || 'self-hosted' }}
     steps:
       - name: Checkout
@@ -95,6 +101,9 @@ jobs:
   publish-android:
     name: Publishing Android App
     needs: [versioning]
+    environment:
+      name: ${{ github.base_ref || github.ref_name }}
+      deployment: false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -127,6 +136,9 @@ jobs:
   tag:
     name: Tagging
     needs: [versioning, publish-ios, publish-android]
+    environment:
+      name: ${{ github.base_ref || github.ref_name }}
+      deployment: false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Project

@@ -14,7 +14,6 @@ runs:
       with:
         ruby-version: ${{ env.RUBY_VERSION }}
         bundler-cache: true
-        working-directory: 'ios'
 
     - name: Setup .netrc for github.com
       if: ${{ env.BUILD_TYPE == 'SNAPSHOT' }}
